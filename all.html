@@ -154,7 +154,8 @@
   // 신푸른솔 외에 중국은 오하늬·최성륭, 일본은 사츠키·슌타가 들어가 있으면(통역이든 검수든) 그 자체로 원어민 검수가 된 거예요.
   var NATIVE_REVIEWER_IDS = {ohani:1, choiseongryung:1, satsuki:1, syunta:1};
   function hasRev(x){
-    return Object.keys(x.people).some(function(p){ return x.people[p]==='rev' || NATIVE_REVIEWER_IDS[p]; });
+    var P = x.showPeople || x.people;
+    return Object.keys(P).some(function(p){ return P[p]==='rev' || NATIVE_REVIEWER_IDS[p]; });
   }
   // 제목에 "~미정"이 남아있으면(예: "중국 검수 미정") 통역/검수가 있어도 아직 다 끝난 게 아니에요.
   function isMissingAssignment(x){ return !!x.blocks && needsTracking(x) && (!hasInt(x) || (needsReview(x) && !hasRev(x)) || /미정/.test(x.title)); }
@@ -263,6 +264,11 @@
       var x = map[k];
       if(x.titleRole!=='main') x.title = cleanTitle(x.title);
       if(!x.blocks) x.people = x.offPeople;
+      else {
+        // 실시간이 아닌 녹화본 검수(blocks:false)는 겹침 계산에서 빼고 칩으로만 표시
+        x.showPeople = Object.assign({}, x.people);
+        Object.keys(x.offPeople).forEach(function(p){ if(!x.showPeople[p] && x.offPeople[p]==='rev') x.showPeople[p] = 'rev'; });
+      }
       return x;
     }).sort(function(a,b){
       if(a.date!==b.date) return a.date<b.date?-1:1;
@@ -343,16 +349,17 @@
 
   function peopleHtml(x){
     if(x.category==='holiday') return '';
-    var ids = Object.keys(x.people).sort(function(a,b){ return PD_IDS.indexOf(a)-PD_IDS.indexOf(b); });
-    var main = ids.filter(function(p){ return x.people[p]==='main'; });
-    var intr = ids.filter(function(p){ return x.people[p]==='int'; });
-    var rev = ids.filter(function(p){ return x.people[p]==='rev'; });
+    var P = x.showPeople || x.people;
+    var ids = Object.keys(P).sort(function(a,b){ return PD_IDS.indexOf(a)-PD_IDS.indexOf(b); });
+    var main = ids.filter(function(p){ return P[p]==='main'; });
+    var intr = ids.filter(function(p){ return P[p]==='int'; });
+    var rev = ids.filter(function(p){ return P[p]==='rev'; });
     var html = main.map(function(p){
       if(GUEST_IDS[p]) return '<span class="pdchip guest">⭐ '+esc(pdName[p]||p)+'</span>';
       return PD_HUE[p]!==undefined ? '<span class="pdchip c" style="--h:'+PD_HUE[p]+'">'+esc(pdName[p]||p)+'</span>' : '<span class="pdchip">'+esc(pdName[p]||p)+'</span>';
     }).join('');
     html += intr.map(function(p){ return '<span class="pdchip int">'+esc(pdName[p]||p)+' 통역</span>'; }).join('');
-    html += rev.map(function(p){ return '<span class="pdchip rev">'+esc(pdName[p]||p)+' 검수</span>'; }).join('');
+    html += rev.map(function(p){ return '<span class="pdchip rev">'+esc(pdName[p]||p)+(x.people[p] ? ' 검수' : ' 녹화본 검수')+'</span>'; }).join('');
     return html ? '<div class="pdchips">'+html+'</div>' : '';
   }
 
