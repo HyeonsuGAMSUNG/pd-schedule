@@ -268,3 +268,12 @@ body.adm-on{padding-bottom:90px}
 @media (max-width:480px){.apill{font-size:.54rem;padding:1px 3px;letter-spacing:-0.3px}}
 body.adm-on .cal-cell.all, body.adm-on .cal-cell{min-height:96px}
 .pmenu-sub{font-size:.85rem;color:var(--muted);margin-bottom:6px}
+
+/* 넓은 화면(PC): 달력을 좌우로 넓게 + 날짜 상세를 오른쪽 패널로 (12/3) */
+@media (min-width:1100px){
+  .wrap.wide{max-width:1500px}
+  .cal-layout{display:flex;gap:20px;align-items:flex-start}
+  .cal-main{flex:1;min-width:0}
+  .cal-layout .day-detail{flex:none;width:clamp(320px,28vw,420px);margin-top:0;position:sticky;top:112px;max-height:calc(100vh - 124px);overflow:auto}
+  body:has(.wrap.wide) .top-inner{max-width:1500px}
+}

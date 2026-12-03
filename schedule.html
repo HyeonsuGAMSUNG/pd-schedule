@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title id="pageTitle">PD 스케쥴</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@700;800;900&family=Noto+Sans+KR:wght@400;500;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
-<link rel="stylesheet" href="style.css?v=20261117">
+<link rel="stylesheet" href="style.css?v=20261203">
 </head>
 <body>
 
@@ -21,7 +21,7 @@
   </div>
 </header>
 
-<div class="wrap">
+<div class="wrap wide">
   <div id="calArea"><div class="empty">일정 불러오는 중…</div></div>
 
   <div class="section-title"><h2>전체 일정</h2></div>
@@ -188,8 +188,8 @@
     for(var t=0;t<trailing;t++) cells.push('<div class="cal-cell pad"></div>');
 
     var area = document.getElementById('calArea');
-    area.innerHTML =
-      '<div class="cal-nav">'
+    area.innerHTML = '<div class="cal-layout"><div class="cal-main">'
+      + '<div class="cal-nav">'
       + '<button id="prevBtn" '+(ym<=minYm?'disabled':'')+'>‹</button>'
       + '<span class="label">'+y+'년 '+m+'월</span>'
       + '<button id="nextBtn" '+(ym>=maxYm?'disabled':'')+'>›</button>'
@@ -197,8 +197,8 @@
       + '<div class="legend"><span><span class="sw free"></span>비어있음</span><span><span class="sw busy"></span>일정 있음</span></div>'
       + (admin.on && moving ? '<div class="movebanner"><span>옮길 날짜를 눌러 주세요</span><button type="button" id="moveCancel">취소</button></div>' : '')
       + '<div class="cal-dow">'+DOW.map(function(w){return '<span>'+w+'</span>'}).join('')+'</div>'
-      + '<div class="cal-grid" id="calGrid">'+cells.join('')+'</div>'
-      + '<div class="day-detail" id="dayDetail"></div>';
+      + '<div class="cal-grid" id="calGrid">'+cells.join('')+'</div></div>'
+      + '<div class="day-detail" id="dayDetail"></div></div>';
 
     document.getElementById('prevBtn').addEventListener('click', function(){ if(ym>minYm) renderCalendar(shiftYm(ym,-1)); });
     document.getElementById('nextBtn').addEventListener('click', function(){ if(ym<maxYm) renderCalendar(shiftYm(ym,1)); });
