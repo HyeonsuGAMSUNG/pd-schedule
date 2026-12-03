@@ -285,3 +285,14 @@ body.adm-on .cal-cell.all, body.adm-on .cal-cell{min-height:96px}
 .quicknav a:hover{border-color:var(--accent);color:var(--fg)}
 .quicknav a.on{color:var(--accent-fg);background:var(--accent);border-color:var(--accent)}
 @media (max-width:700px){.quicknav{flex-wrap:wrap;overflow:visible;padding-right:72px}.quicknav a{padding:4px 10px;font-size:.74rem}}
+
+/* 모바일: 일정 줄에서 분류 배지가 제목 폭을 뺏어 세로로 길어지던 문제 → 배지를 제목 아래 줄로 (12/3) */
+@media (max-width:600px){
+  .day-detail{padding:12px}
+  .ev:not(.ev-all), .ev-line{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:10px;row-gap:5px;align-items:start}
+  .ev:not(.ev-all){padding:10px 11px}
+  .ev .time{width:auto;grid-row:span 2;padding-top:2px}
+  .ev .title{overflow-wrap:break-word;word-break:keep-all}
+  .ev .tagc{grid-column:2;justify-self:start}
+  .ev .adm-row{grid-column:1/-1}
+}
