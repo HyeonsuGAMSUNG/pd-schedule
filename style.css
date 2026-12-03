@@ -277,3 +277,11 @@ body.adm-on .cal-cell.all, body.adm-on .cal-cell{min-height:96px}
   .cal-layout .day-detail{flex:none;width:clamp(320px,28vw,420px);margin-top:0;position:sticky;top:112px;max-height:calc(100vh - 124px);overflow:auto}
   body:has(.wrap.wide) .top-inner{max-width:1500px}
 }
+
+/* 상단 빠른 이동 4개 (전체 스케쥴·미친감성·허준호·신푸른솔) — all·schedule 헤더 (12/3) */
+.quicknav{display:flex;gap:6px;margin-top:8px;overflow-x:auto;scrollbar-width:none;padding-right:64px}
+.quicknav::-webkit-scrollbar{display:none}
+.quicknav a{flex:none;font-size:.78rem;font-weight:800;text-decoration:none;color:var(--muted);background:var(--chip-bg);border:1px solid var(--border);border-radius:999px;padding:5px 12px;white-space:nowrap}
+.quicknav a:hover{border-color:var(--accent);color:var(--fg)}
+.quicknav a.on{color:var(--accent-fg);background:var(--accent);border-color:var(--accent)}
+@media (max-width:700px){.quicknav{flex-wrap:wrap;overflow:visible;padding-right:72px}.quicknav a{padding:4px 10px;font-size:.74rem}}

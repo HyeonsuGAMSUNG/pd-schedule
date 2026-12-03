@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title id="pageTitle">PD 스케쥴</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@700;800;900&family=Noto+Sans+KR:wght@400;500;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
-<link rel="stylesheet" href="style.css?v=20261203">
+<link rel="stylesheet" href="style.css?v=20261203b">
 </head>
 <body>
 
@@ -17,6 +17,16 @@
       <span class="tag-rec">REC</span>
     </div>
     <div class="sub" id="syncNote">데이터 불러오는 중…</div>
+    <nav class="quicknav" id="quickNav">
+      <a href="all.html" data-k="all">전체 스케쥴</a>
+      <a href="schedule.html?pd=michingamsung" data-k="michingamsung">미친감성</a>
+      <a href="schedule.html?pd=heojunho" data-k="heojunho">허준호</a>
+      <a href="schedule.html?pd=sinpureunsol" data-k="sinpureunsol">신푸른솔</a>
+      <a href="all.html?view=korea" data-k="korea">한국 수업</a>
+    </nav>
+    <script>(function(){function mark(k){[].forEach.call(document.querySelectorAll('#quickNav a'),function(a){a.classList.toggle('on',a.getAttribute('data-k')===k);});}
+      var q=new URLSearchParams(location.search);mark(/all\.html/.test(location.pathname)?(q.get('view')||'all'):q.get('pd'));
+      document.addEventListener('click',function(ev){var b=ev.target.closest&&ev.target.closest('.vtab[data-view]');if(b)mark(b.getAttribute('data-view'));});})();</script>
     <button type="button" class="adm-btn" id="admBtn">관리자</button>
   </div>
 </header>
