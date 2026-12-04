@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title id="pageTitle">PD 스케쥴</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@700;800;900&family=Noto+Sans+KR:wght@400;500;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
-<link rel="stylesheet" href="style.css?v=20261203c">
+<link rel="stylesheet" href="style.css?v=20261204">
 </head>
 <body>
 
@@ -152,7 +152,7 @@
 
     return '<div class="dd-head"><span class="pill '+pillCls+'">'+pillText+'</span>'
       + '<span class="dd-date mono">'+fmtKDate(dateStr)+' ('+dow+')</span></div>'
-      + (dayEvents.length ? '<ul class="dd-list">'+listHtml+'</ul>' : '<div class="dd-empty">등록된 일정이 없어요.</div>')
+      + (dayEvents.length ? '<ul class="dd-list">'+listHtml+'</ul>' : (gapInfo[dateStr] ? gapBoxHtml(gapInfo[dateStr]) : '<div class="dd-empty">등록된 일정이 없어요.</div>'))
       + (admin.on ? '<button type="button" class="adm-add" data-date="'+dateStr+'">+ 이 날짜에 일정 추가</button>' : '');
   }
 
@@ -189,6 +189,11 @@
           lblParts.push('<span class="lbl'+mutedCls+'" style="--h:'+(h!==undefined?h:0)+'">'+short+'</span>');
         });
         labelHtml = lblParts.length>1 ? '<span class="lbl-stack">'+lblParts.join('')+'</span>' : lblParts[0];
+      }
+      if(!dayEvents.length && gapInfo[ds]){
+        var gi = gapInfo[ds];
+        labelHtml = '<span class="lbl gap gap-'+gi.kind+'">'+esc(gi.short)+'</span>';
+        cls += ' has-gap';
       }
       if(admin.on){ labelHtml = '<span class="apills">'+dayEvents.map(pillHtml).join('')+'</span>'; }
       var dowMini = '<span class="dow-mini">'+DOW[dowOf(ds)]+'</span>';
@@ -269,6 +274,99 @@
   }
 
   var pdId = getParam('pd');
+
+  // ---------- 매주 수업 요일인데 비어 있는 날: 사유 자동 표시 (12/4) ----------
+  // 이 PD가 매주 같은 요일에 하는 수업(분류)을 찾고, 그 요일인데 이 PD 일정이 없는 날에
+  // 다른 사람 수업(게스트 주·격주)·휴일 여부를 다른 PD 일정에서 찾아 사유로 보여 준다.
+  var gapInfo = {};
+  var CAT_FAMILY = [['global1','ginger','bensamama'],['global2','ginger2','atm2','gingerpost2'],['album','aiartist']];
+  function famOf(c){ for(var i=0;i<CAT_FAMILY.length;i++){ if(CAT_FAMILY[i].indexOf(c)>=0) return CAT_FAMILY[i]; } return [c]; }
+  var NON_PD = {meetingroom:1, michinstudio:1, heojunhoroom:1, kimseonhwiroom:1, extstudio:1};
+  var GUEST_CAT = {ginger:'진저브레드', ginger2:'진저브레드', bensamama:'벤사마마', atm2:'ATM'};
+  var TITLE_FAM = {japan:/일본/, china:/중국/, korea:/한국|15기/};   // 합동 수업(예: 레노 한국15기·일본5기)도 같은 계열로
+  var GUEST = {gingerbread:1, bensamama:1, atm:1, jordanshow:1, charlottewilson:1, lenno:1};
+  var KR_HOLI = {'2026-12-25':'성탄절','2027-01-01':'신정','2027-02-06':'설 연휴','2027-02-07':'설날','2027-02-08':'설 연휴','2027-02-09':'설 대체공휴일',
+    '2027-03-01':'삼일절','2027-05-05':'어린이날','2027-05-13':'부처님오신날','2027-06-06':'현충일','2027-08-15':'광복절','2027-08-16':'광복절 대체공휴일',
+    '2027-09-14':'추석 연휴','2027-09-15':'추석','2027-09-16':'추석 연휴','2027-10-03':'개천절','2027-10-04':'개천절 대체공휴일','2027-10-09':'한글날','2027-10-11':'한글날 대체공휴일','2027-12-25':'성탄절'};
+  var HOLI_RE = /휴강|휴무|휴일|설날|설 연휴|추석|공휴일|연휴/;
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+  function addDays(ds, n){ var p=ds.split('-').map(Number); var d=new Date(p[0],p[1]-1,p[2]+n); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
+  function isHelper(title){ return /\(통역\)|통역\)|검수/.test(title); }
+  function computeGaps(pds, others){
+    gapInfo = {};
+    var mine = {};   // date -> [categories]
+    events.forEach(function(e){ (mine[e.date] = mine[e.date] || []).push(e.category); });
+    // 분류+요일별 날짜 모으기 (실제 일정만)
+    var series = {};
+    events.forEach(function(e){
+      if(!e.blocks || e.category==='holiday') return;
+      var k = e.category+'|'+dowOf(e.date);
+      (series[k] = series[k] || {}); series[k][e.date] = 1;
+    });
+    var nameOf = {}; pds.forEach(function(p){ nameOf[p.id] = (p.name||p.id).replace(/\s*PD$/,''); });
+    Object.keys(series).forEach(function(k){
+      var cat = k.split('|')[0], fam = famOf(cat);
+      var all = Object.keys(series[k]).sort(), clusters = [[]];
+      all.forEach(function(d, i){   // 5주 넘게 끊기면 다른 묶음(설명회 같은 단발 일정이 범위를 늘리지 않게)
+        if(i && addDays(all[i-1], 35) < d) clusters.push([]);
+        clusters[clusters.length-1].push(d);
+      });
+      clusters.forEach(function(dates){
+      if(dates.length < 5) return;
+      var first = dates[0], last = dates[dates.length-1], weeks = 0;
+      for(var d=first; d<=last; d=addDays(d,7)) weeks++;
+      if(dates.length/weeks < 0.6) return;            // 매주 수업이 아닌 것(격주 등)은 제외
+      for(var d2=first; d2<=last; d2=addDays(d2,7)){
+        var cats = mine[d2] || [];
+        if(cats.some(function(c){ return fam.indexOf(c)>=0; })) continue;   // 이 PD가 그날 같은 계열 일정 있음
+        if(gapInfo[d2]) continue;
+        var day = others[d2] || [];
+        var holi = day.filter(function(x){ return x.e.category==='holiday' || HOLI_RE.test(x.e.title); })
+          .concat(events.filter(function(e){ return e.date===d2 && (e.category==='holiday' || HOLI_RE.test(e.title)); }).map(function(e){ return {pd:pdId, e:e}; }));
+        var same = day.filter(function(x){ return (fam.indexOf(x.e.category)>=0 || (TITLE_FAM[cat] && TITLE_FAM[cat].test(x.e.title))) && !HOLI_RE.test(x.e.title); });
+        var teach = same.filter(function(x){ return !isHelper(x.e.title); });
+        var serLabel = (CATS[cat]||{label:cat}).label;
+        if(holi.length){
+          gapInfo[d2] = {kind:'holiday', short:'휴일', series:serLabel, dow:DOW[dowOf(d2)],
+            reason:'휴일·휴강', items:holi};
+        } else if(teach.length || same.length){
+          var pool = (teach.length?teach:same).slice().sort(function(a,b){ return (GUEST[b.pd]?1:0)-(GUEST[a.pd]?1:0); });
+          var who = []; pool.forEach(function(x){ var n=nameOf[x.pd]||x.pd; if(who.indexOf(n)<0) who.push(n); });
+          var gcat = same.filter(function(x){ return GUEST_CAT[x.e.category]; })[0];
+          var gname = gcat ? GUEST_CAT[gcat.e.category] : null;
+          gapInfo[d2] = {kind:'other', short:gname || who[0], series:serLabel, dow:DOW[dowOf(d2)],
+            reason:(gname ? '게스트 강의 주 — '+gname+' (진행: '+who.join(', ')+')' : '다른 강사 수업 주 — '+who.join(', ')), items:same};
+        } else {
+          gapInfo[d2] = {kind:'unknown', short:'사유?', series:serLabel, dow:DOW[dowOf(d2)],
+            reason:'사유 미등록 — 휴강·이동·누락인지 확인 필요', items:[]};
+        }
+        if(gapInfo[d2].kind!=='holiday' && KR_HOLI[d2]){
+          gapInfo[d2] = {kind:'holiday', short:'공휴일', series:serLabel, dow:DOW[dowOf(d2)], reason:'공휴일 — '+KR_HOLI[d2], items:gapInfo[d2].items};
+        }
+      }
+      });
+    });
+  }
+  function gapBoxHtml(g){
+    var items = g.items.map(function(x){
+      return '<li><span class="mono">'+esc(x.e.time||'')+'</span> '+esc(x.e.title)+'</li>';
+    }).join('');
+    return '<div class="gapbox gap-'+g.kind+'"><div class="gb-head">매주 '+g.dow+'요일 <b>'+esc(g.series)+'</b> 수업 요일인데 이 날은 비어 있어요</div>'
+      + '<div class="gb-reason">사유: '+esc(g.reason)+'</div>'
+      + (items ? '<ul class="gb-items">'+items+'</ul>' : '') + '</div>';
+  }
+  function loadGaps(pds){
+    var ids = pds.map(function(p){ return p.id; }).filter(function(id){ return id!==pdId && !NON_PD[id]; });
+    return Promise.all(ids.map(function(id){
+      return fetch(PDSync.bust('data/'+id+'.json'), {cache:'no-store'}).then(function(r){ return r.ok ? r.json() : []; }).catch(function(){ return []; })
+        .then(function(list){ return {id:id, list:list}; });
+    })).then(function(res){
+      var others = {};
+      res.forEach(function(r){ r.list.forEach(function(e){ (others[e.date] = others[e.date] || []).push({pd:r.id, e:e}); }); });
+      computeGaps(pds, others);
+      if(curYm && !admin.on) renderCalendar(curYm);
+    });
+  }
   function load(){
     if(admin.on) return Promise.resolve();
     return Promise.all([
@@ -302,6 +400,7 @@
       var keepYm = (curYm && curYm>=minYm && curYm<=maxYm) ? curYm : ((todayYm>=minYm && todayYm<=maxYm) ? todayYm : minYm);
       renderCalendar(keepYm);
       renderSchedule();
+      loadGaps(pds);
     }).catch(function(){
       document.getElementById('syncNote').textContent = '일정을 불러오지 못했어요.';
       document.getElementById('calArea').innerHTML = '<div class="empty">해당 PD의 일정 파일을 찾을 수 없어요.</div>';

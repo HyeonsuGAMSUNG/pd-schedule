@@ -296,3 +296,14 @@ body.adm-on .cal-cell.all, body.adm-on .cal-cell{min-height:96px}
   .ev .tagc{grid-column:2;justify-self:start}
   .ev .adm-row{grid-column:1/-1}
 }
+
+/* 매주 수업 요일인데 빈 날 사유 (12/4) */
+.cal-cell .lbl.gap{color:var(--muted);font-weight:700;opacity:.9;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cal-cell .lbl.gap-unknown{color:#d98a00}
+@media (prefers-color-scheme: dark){.cal-cell .lbl.gap{color:var(--muted)}.cal-cell .lbl.gap-unknown{color:#f0b44a}}
+.gapbox{margin-top:12px;padding:12px 13px;border:1px dashed var(--border);border-radius:10px;background:var(--chip-bg);font-size:.88rem}
+.gapbox.gap-unknown{border-color:#d98a00}
+.gapbox .gb-head{color:var(--fg)}
+.gapbox .gb-reason{margin-top:6px;font-weight:800;color:var(--fg)}
+.gapbox.gap-unknown .gb-reason{color:#d98a00}
+.gapbox .gb-items{list-style:none;margin:8px 0 0;padding:0;color:var(--muted);font-size:.82rem;display:flex;flex-direction:column;gap:3px}
