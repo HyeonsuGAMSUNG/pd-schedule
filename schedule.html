@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title id="pageTitle">PD 스케쥴</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@700;800;900&family=Noto+Sans+KR:wght@400;500;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
-<link rel="stylesheet" href="style.css?v=20261204">
+<link rel="stylesheet" href="style.css?v=20261209">
 </head>
 <body>
 
@@ -139,7 +139,7 @@
     var dayEvents = byDate[dateStr] || [];
     var blocking = dayEvents.filter(function(e){return e.blocks});
     var pillCls = blocking.length ? 'busy' : 'free';
-    var pillText = blocking.length ? '일정 있음' : '비어있음';
+    var pillText = blocking.length ? '일정 있음' : (roomUse[dateStr] ? '본인 일정 없음 · 방 사용' : '비어있음');
 
     var listHtml = dayEvents.map(function(e){
       var timeLabel = e.time ? e.time : '녹화';
@@ -153,7 +153,8 @@
 
     return '<div class="dd-head"><span class="pill '+pillCls+'">'+pillText+'</span>'
       + '<span class="dd-date mono">'+fmtKDate(dateStr)+' ('+dow+')</span></div>'
-      + (dayEvents.length ? '<ul class="dd-list">'+listHtml+'</ul>' : (gapInfo[dateStr] ? gapBoxHtml(gapInfo[dateStr]) : '<div class="dd-empty">등록된 일정이 없어요.</div>'))
+      + roomBoxHtml(dateStr)
+      + (dayEvents.length ? '<ul class="dd-list">'+listHtml+'</ul>' : ((gapInfo[dateStr] && !roomUse[dateStr]) ? gapBoxHtml(gapInfo[dateStr]) : (roomUse[dateStr] ? '' : '<div class="dd-empty">등록된 일정이 없어요.</div>')))
       + (admin.on ? '<button type="button" class="adm-add" data-date="'+dateStr+'">+ 이 날짜에 일정 추가</button>' : '');
   }
 
@@ -191,7 +192,12 @@
         });
         labelHtml = lblParts.length>1 ? '<span class="lbl-stack">'+lblParts.join('')+'</span>' : lblParts[0];
       }
-      if(!dayEvents.length && gapInfo[ds]){
+      if(roomUse[ds]){
+        var ru = '<span class="lbl room-use">방 사용</span>';
+        labelHtml = labelHtml ? (labelHtml.indexOf('lbl-stack')>=0 ? labelHtml.replace(/<\/span>$/, ru+'</span>') : '<span class="lbl-stack">'+labelHtml+ru+'</span>') : ru;
+        cls += ' has-room';
+      }
+      if(!dayEvents.length && gapInfo[ds] && !roomUse[ds]){
         var gi = gapInfo[ds];
         labelHtml = '<span class="lbl gap gap-'+gi.kind+'">'+esc(gi.short)+'</span>';
         cls += ' has-gap';
@@ -280,6 +286,10 @@
   // 이 PD가 매주 같은 요일에 하는 수업(분류)을 찾고, 그 요일인데 이 PD 일정이 없는 날에
   // 다른 사람 수업(게스트 주·격주)·휴일 여부를 다른 PD 일정에서 찾아 사유로 보여 준다.
   var gapInfo = {};
+  /* 12/9: 방 주인 달력에 '내 방 사용' 표시 (초록, 일정 아님) */
+  var ROOM_OF = {michingamsung:'michinstudio', heojunho:'heojunhoroom', kimseonhwi:'kimseonhwiroom'};
+  var ROOM_NAME = {michinstudio:'미친감성 작업실', heojunhoroom:'허준호 방', kimseonhwiroom:'김선휘 방'};
+  var roomUse = {};
   var CAT_FAMILY = [['global1','ginger','bensamama'],['global2','ginger2','atm2','gingerpost2'],['album','aiartist']];
   function famOf(c){ for(var i=0;i<CAT_FAMILY.length;i++){ if(CAT_FAMILY[i].indexOf(c)>=0) return CAT_FAMILY[i]; } return [c]; }
   var NON_PD = {meetingroom:1, michinstudio:1, heojunhoroom:1, kimseonhwiroom:1, extstudio:1};
@@ -356,7 +366,18 @@
       + '<div class="gb-reason">사유: '+esc(g.reason)+'</div>'
       + (items ? '<ul class="gb-items">'+items+'</ul>' : '') + '</div>';
   }
+  function roomBoxHtml(ds){
+    var list = roomUse[ds]; if(!list) return '';
+    return '<div class="roombox"><div class="rb-head">'+esc(ROOM_NAME[ROOM_OF[pdId]])+' 사용 (본인 수업 아님)</div><ul>'
+      + list.map(function(e){ return '<li><span class="mono">'+(e.time||'')+'</span> '+esc(e.title)+'</li>'; }).join('') + '</ul></div>';
+  }
+  function loadRoom(){
+    var rid = ROOM_OF[pdId]; if(!rid) return Promise.resolve();
+    return fetch(PDSync.bust('data/'+rid+'.json'), {cache:'no-store'}).then(function(r){ return r.ok ? r.json() : []; }).catch(function(){ return []; })
+      .then(function(list){ roomUse = {}; list.forEach(function(e){ (roomUse[e.date] = roomUse[e.date] || []).push(e); }); if(curYm && !admin.on) renderCalendar(curYm); });
+  }
   function loadGaps(pds){
+    loadRoom();
     var ids = pds.map(function(p){ return p.id; }).filter(function(id){ return id!==pdId && !NON_PD[id]; });
     return Promise.all(ids.map(function(id){
       return fetch(PDSync.bust('data/'+id+'.json'), {cache:'no-store'}).then(function(r){ return r.ok ? r.json() : []; }).catch(function(){ return []; })

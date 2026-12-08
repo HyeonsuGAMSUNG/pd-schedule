@@ -307,3 +307,9 @@ body.adm-on .cal-cell.all, body.adm-on .cal-cell{min-height:96px}
 .gapbox .gb-reason{margin-top:6px;font-weight:800;color:var(--fg)}
 .gapbox.gap-unknown .gb-reason{color:#d98a00}
 .gapbox .gb-items{list-style:none;margin:8px 0 0;padding:0;color:var(--muted);font-size:.82rem;display:flex;flex-direction:column;gap:3px}
+
+/* 12/9 방 주인 달력: 내 방 사용 (초록) */
+.cal-cell .lbl.room-use{color:var(--good);font-weight:800;border:1px dashed var(--good);border-radius:4px;padding:0 4px;background:none}
+.roombox{margin:8px 0;padding:10px 12px;border:1px dashed var(--good);border-radius:10px;color:var(--good);font-size:.85rem}
+.roombox .rb-head{font-weight:800;margin-bottom:4px}
+.roombox ul{margin:0;padding-left:0;list-style:none;color:var(--text)}
