@@ -88,6 +88,7 @@
   var CAT_NO_SUFFIX = {global1:true, global2:true};
   function shortLabel(e){
     var base = CAT_BASE[e.category] || e.category;
+    if(/REMASTER/.test(e.title)) return (/일본/.test(e.title)?'일본 ':'')+'RM'+((/(\d+)\s*기/.exec(e.title)||[,''])[1])+'기';
     if(CAT_NO_SUFFIX[e.category]) return base;
     var m = /(\d+)\s*기/.exec(e.title);
     return m ? base+m[1]+'기' : base;
