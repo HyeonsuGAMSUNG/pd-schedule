@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title id="pageTitle">PD 스케쥴</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@700;800;900&family=Noto+Sans+KR:wght@400;500;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
-<link rel="stylesheet" href="style.css?v=20261209">
+<link rel="stylesheet" href="style.css?v=20261209b">
 </head>
 <body>
 
@@ -138,8 +138,8 @@
     var dow = DOW[dowOf(dateStr)];
     var dayEvents = byDate[dateStr] || [];
     var blocking = dayEvents.filter(function(e){return e.blocks});
-    var pillCls = blocking.length ? 'busy' : 'free';
-    var pillText = blocking.length ? '일정 있음' : (roomUse[dateStr] ? '본인 일정 없음 · 방 사용' : '비어있음');
+    var pillCls = (blocking.length || roomUse[dateStr]) ? 'busy' : 'free';
+    var pillText = blocking.length ? '일정 있음' : (roomUse[dateStr] ? '방 사용 · 수업 불가' : '비어있음');
 
     var listHtml = dayEvents.map(function(e){
       var timeLabel = e.time ? e.time : '녹화';
@@ -176,7 +176,7 @@
       var ds = ym+'-'+pad(d);
       var dayEvents = byDate[ds] || [];
       var blocking = dayEvents.filter(function(e){return e.blocks});
-      var cls = 'cal-cell ' + (blocking.length ? 'busy' : 'free');
+      var cls = 'cal-cell ' + ((blocking.length || roomUse[ds]) ? 'busy' : 'free');
       if(ds===today) cls += ' today';
       if(ds===selectedDate) cls += ' selected';
       var labelHtml = '';
@@ -368,7 +368,7 @@
   }
   function roomBoxHtml(ds){
     var list = roomUse[ds]; if(!list) return '';
-    return '<div class="roombox"><div class="rb-head">'+esc(ROOM_NAME[ROOM_OF[pdId]])+' 사용 (본인 수업 아님)</div><ul>'
+    return '<div class="roombox"><div class="rb-head">'+esc(ROOM_NAME[ROOM_OF[pdId]])+' 사용 중 — 이 시간엔 PD님 수업 불가</div><ul>'
       + list.map(function(e){ return '<li><span class="mono">'+(e.time||'')+'</span> '+esc(e.title)+'</li>'; }).join('') + '</ul></div>';
   }
   function loadRoom(){

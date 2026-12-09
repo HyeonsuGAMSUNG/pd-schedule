@@ -308,8 +308,8 @@ body.adm-on .cal-cell.all, body.adm-on .cal-cell{min-height:96px}
 .gapbox.gap-unknown .gb-reason{color:#d98a00}
 .gapbox .gb-items{list-style:none;margin:8px 0 0;padding:0;color:var(--muted);font-size:.82rem;display:flex;flex-direction:column;gap:3px}
 
-/* 12/9 방 주인 달력: 내 방 사용 (초록) */
-.cal-cell .lbl.room-use{color:var(--good);font-weight:800;border:1px dashed var(--good);border-radius:4px;padding:0 4px;background:none}
-.roombox{margin:8px 0;padding:10px 12px;border:1px dashed var(--good);border-radius:10px;color:var(--good);font-size:.85rem}
-.roombox .rb-head{font-weight:800;margin-bottom:4px}
+/* 12/9 방 주인 달력: 방 사용 = 수업 불가 (빨강, 눈에 띄게) */
+.cal-cell .lbl.room-use{color:#fff;background:var(--bad);font-weight:900;border-radius:4px;padding:1px 5px;opacity:1}
+.roombox{margin:8px 0;padding:10px 12px;border:2px solid var(--bad);background:var(--bad-bg);border-radius:10px;color:var(--bad);font-size:.85rem}
+.roombox .rb-head{font-weight:900;margin-bottom:4px}
 .roombox ul{margin:0;padding-left:0;list-style:none;color:var(--text)}
