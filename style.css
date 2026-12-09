@@ -315,3 +315,4 @@ body.adm-on .cal-cell.all, body.adm-on .cal-cell{min-height:96px}
 .roombox ul{margin:0;padding-left:0;list-style:none;color:var(--text)}
 .ev .placec{display:inline-block;font-size:.72rem;font-weight:800;color:var(--bad);border:1px solid var(--bad);border-radius:4px;padding:0 5px;margin-left:6px}
 @media (max-width:600px){.ev .placec{grid-column:2;justify-self:start;margin-left:0}}
+.cal-cell .lbl.place-use{color:var(--bad);font-weight:900;border:1px solid var(--bad);border-radius:4px;padding:0 4px;background:none;opacity:1}
