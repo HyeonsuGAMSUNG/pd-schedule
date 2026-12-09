@@ -382,7 +382,7 @@
   /* 12/9: 모든 장소 카드 읽기 — 본인 방은 roomUse(빨강 배지), 내 수업이 다른 방에서 열리면 클릭 시 '장소' 표시 */
   var ALL_ROOMS = {michinstudio:'미친감성 작업실', heojunhoroom:'허준호 방', kimseonhwiroom:'김선휘 방', extstudio:'외부 스튜디오'};
   var roomAt = {};
-  var ROOM_SHORT = {'미친감성 작업실':'@미친감성', '허준호 방':'@허준호', '김선휘 방':'@김선휘', '외부 스튜디오':'@외부'};
+  var ROOM_SHORT = {'미친감성 작업실':'@미친감성방', '허준호 방':'@허준호방', '김선휘 방':'@김선휘방', '외부 스튜디오':'@외부'};
   function loadRoom(){
     return Promise.all(Object.keys(ALL_ROOMS).map(function(rid){
       return fetch(PDSync.bust('data/'+rid+'.json'), {cache:'no-store'}).then(function(r){ return r.ok ? r.json() : []; }).catch(function(){ return []; })
