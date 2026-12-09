@@ -125,6 +125,11 @@
     "desc": "글로벌 1기 게스트 강의 (벤사마마 글로벌1기)"
   },
   {
+    "id": "pnd",
+    "name": "PnD",
+    "desc": "프로듀서 듀오 (Peter Wallevik, Daniel Davidsen) · 히트메이커스 2 추가 특강 2/1 20:00"
+  },
+  {
     "id": "atm",
     "name": "ATM",
     "desc": "신규 게스트 강의 (일정 추후 추가)"
