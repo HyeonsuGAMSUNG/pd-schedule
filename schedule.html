@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title id="pageTitle">PD 스케쥴</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@700;800;900&family=Noto+Sans+KR:wght@400;500;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
-<link rel="stylesheet" href="style.css?v=20261209b">
+<link rel="stylesheet" href="style.css?v=20261209c">
 </head>
 <body>
 
@@ -147,6 +147,7 @@
         + '<span class="time mono">'+timeLabel+'</span>'
         + '<span class="title">'+e.title+'</span>'
         + tagHtml(e.category)
+        + placeHtml(e)
         + admRow()
         + '</li>';
     }).join('');
@@ -368,13 +369,30 @@
   }
   function roomBoxHtml(ds){
     var list = roomUse[ds]; if(!list) return '';
-    return '<div class="roombox"><div class="rb-head">'+esc(ROOM_NAME[ROOM_OF[pdId]])+' 사용 중 — 이 시간엔 PD님 수업 불가</div><ul>'
+    var mine = list.every(function(r){ return (byDate[ds]||[]).some(function(e){ return e.blocks && e.time===r.time; }); });
+    return '<div class="roombox"><div class="rb-head">'+esc(ROOM_NAME[ROOM_OF[pdId]])+(mine ? ' 사용 — 본인도 참여하는 수업이 이 방에서 진행' : ' 사용 중 — 이 시간엔 PD님 수업 불가')+'</div><ul>'
       + list.map(function(e){ return '<li><span class="mono">'+(e.time||'')+'</span> '+esc(e.title)+'</li>'; }).join('') + '</ul></div>';
   }
+  /* 12/9: 모든 장소 카드 읽기 — 본인 방은 roomUse(빨강 배지), 내 수업이 다른 방에서 열리면 클릭 시 '장소' 표시 */
+  var ALL_ROOMS = {michinstudio:'미친감성 작업실', heojunhoroom:'허준호 방', kimseonhwiroom:'김선휘 방', extstudio:'외부 스튜디오'};
+  var roomAt = {};
   function loadRoom(){
-    var rid = ROOM_OF[pdId]; if(!rid) return Promise.resolve();
-    return fetch(PDSync.bust('data/'+rid+'.json'), {cache:'no-store'}).then(function(r){ return r.ok ? r.json() : []; }).catch(function(){ return []; })
-      .then(function(list){ roomUse = {}; list.forEach(function(e){ (roomUse[e.date] = roomUse[e.date] || []).push(e); }); if(curYm && !admin.on) renderCalendar(curYm); });
+    return Promise.all(Object.keys(ALL_ROOMS).map(function(rid){
+      return fetch(PDSync.bust('data/'+rid+'.json'), {cache:'no-store'}).then(function(r){ return r.ok ? r.json() : []; }).catch(function(){ return []; })
+        .then(function(list){ return {rid:rid, list:list}; });
+    })).then(function(res){
+      roomUse = {}; roomAt = {};
+      res.forEach(function(r){ r.list.forEach(function(e){
+        if(ROOM_OF[pdId]===r.rid) (roomUse[e.date] = roomUse[e.date] || []).push(e);
+        roomAt[e.date+'|'+(e.time||'')] = ALL_ROOMS[r.rid];
+      }); });
+      if(curYm && !admin.on) renderCalendar(curYm);
+    });
+  }
+  function placeHtml(e){
+    var rn = roomAt[e.date+'|'+(e.time||'')];
+    if(!rn || rn===ALL_ROOMS[ROOM_OF[pdId]]) return '';
+    return '<span class="placec">장소: '+esc(rn)+'</span>';
   }
   function loadGaps(pds){
     loadRoom();
