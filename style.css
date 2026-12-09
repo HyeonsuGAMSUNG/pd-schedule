@@ -316,3 +316,10 @@ body.adm-on .cal-cell.all, body.adm-on .cal-cell{min-height:96px}
 .ev .placec{display:inline-block;font-size:.72rem;font-weight:800;color:var(--bad);border:1px solid var(--bad);border-radius:4px;padding:0 5px;margin-left:6px}
 @media (max-width:600px){.ev .placec{grid-column:2;justify-self:start;margin-left:0}}
 .cal-cell .lbl.place-use{color:var(--bad);font-weight:900;border:1px solid var(--bad);border-radius:4px;padding:0 4px;background:none;opacity:1}
+/* 12/9 날짜 상세: 시간 | 제목 한 줄 넓게, 태그·장소는 제목 아래 줄 */
+.dd-list .ev:not(.ev-all){display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:12px;row-gap:6px;align-items:start}
+.dd-list .ev .time{width:auto;grid-row:span 2;padding-top:2px}
+.dd-list .ev .title{grid-column:2;word-break:keep-all;overflow-wrap:break-word;line-height:1.4}
+.dd-list .ev .ev-tags{grid-column:2;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.dd-list .ev .ev-tags .placec{margin-left:0;padding:2px 7px;border-radius:999px}
+.dd-list .ev .adm-row{grid-column:1/-1}
