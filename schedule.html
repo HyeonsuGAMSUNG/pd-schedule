@@ -44,7 +44,7 @@
 </div>
 
 <script src="sync-status.js"></script>
-<script src="admin.js?v=14"></script>
+<script src="admin.js?v=15"></script>
 <script>
 (function(){
   var CATS = {
@@ -473,9 +473,7 @@
     m.querySelector('#pMove').addEventListener('click', function(){ PDAdmin.closeModal(); moving = e; renderCalendar(curYm); });
     m.querySelector('#pDel').addEventListener('click', function(){
       PDAdmin.closeModal();
-      if(confirm('"'+e.title+'" ('+dlabel(e.date)+') 일정을 삭제할까요?')){
-        events.splice(events.indexOf(e),1); PDAdmin.log('삭제: '+e.title+' '+dlabel(e.date), [pdId]); adminRerender();
-      }
+      delClass(e);
     });
   }
   // ---- 강의자·검수자·통역자 체크: 같은 날짜·시간·제목(뒤 (통역)/(검수) 제외)인 일정을 한 수업으로 봐요 ----
@@ -495,6 +493,16 @@
   function withRole(base, role, oldTitle){
     if(oldTitle && roleOf(oldTitle)===role) return base + oldTitle.slice(baseTitle(oldTitle).length);
     return base + (role==='int' ? ' (통역)' : (role==='rev' ? ' (검수)' : ''));
+  }
+  function nameOf(id){ var p = pdsAll.filter(function(q){ return q.id===id; })[0]; return p ? p.name : id; }
+  // 삭제: 같은 수업에 들어간 사람(강의자·검수자·통역자) 달력에서 모두 지워요.
+  function delClass(e){
+    var sibs = siblings(e);
+    var who = sibs.length>1 ? '\n\n함께 지워지는 사람: '+sibs.map(function(q){ return nameOf(q.pd); }).join(', ') : '';
+    if(!confirm('"'+baseTitle(e.title)+'" ('+dlabel(e.date)+') 일정을 삭제할까요?'+who)) return;
+    sibs.forEach(function(q){ var arr = packOf(q.pd), i = arr.indexOf(q.e); if(i>=0) arr.splice(i,1); });
+    PDAdmin.log('삭제: '+baseTitle(e.title)+' '+dlabel(e.date), sibs.map(function(q){ return q.pd; }));
+    adminRerender();
   }
   function editEvent(e){
     var sibs = siblings(e);
@@ -543,8 +551,9 @@
   function doMove(newDate){
     var e = moving; moving = null;
     if(!e || e.date===newDate){ renderCalendar(curYm); return; }
-    var old = e.date; e.date = newDate;
-    PDAdmin.log('이동: '+e.title+' '+dlabel(old)+' → '+dlabel(newDate), [pdId]);
+    var old = e.date, sibs = siblings(e);
+    sibs.forEach(function(q){ q.e.date = newDate; });
+    PDAdmin.log('이동: '+baseTitle(e.title)+' '+dlabel(old)+' → '+dlabel(newDate), sibs.map(function(q){ return q.pd; }));
     selectedDate = newDate; curYm = newDate.slice(0,7);
     adminRerender();
   }
@@ -593,18 +602,11 @@
     if(!e) return;
     var act = btn.getAttribute('data-act');
     if(act==='edit'){
-      PDAdmin.openEdit({title:e.title, date:e.date, time:e.time, category:e.category, scope:e.scope, blocks:e.blocks}, function(f){
-        var od = e.date;
-        e.title = f.title; e.date = f.date; e.time = f.time; e.category = f.category; e.scope = f.scope || null; e.blocks = f.blocks;
-        PDAdmin.log('수정: '+f.title+(od!==f.date?' ('+dlabel(od)+' → '+dlabel(f.date)+')':''), [pdId]);
-        selectedDate = f.date; curYm = f.date.slice(0,7); adminRerender();
-      });
+      editEvent(e);
     } else if(act==='move'){
       moving = e; renderCalendar(curYm); document.getElementById('calArea').scrollIntoView({behavior:'smooth', block:'start'});
     } else if(act==='del'){
-      if(confirm('"'+e.title+'" ('+dlabel(e.date)+') 일정을 삭제할까요?')){
-        events.splice(events.indexOf(e),1); PDAdmin.log('삭제: '+e.title+' '+dlabel(e.date), [pdId]); adminRerender();
-      }
+      delClass(e);
     }
   });
   document.addEventListener('dragstart', function(ev){

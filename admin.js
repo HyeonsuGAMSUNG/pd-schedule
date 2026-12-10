@@ -488,6 +488,10 @@ window.PDAdmin = (function(){
 
   function init(o){
     opts = o;
+    // 같은 기기의 다른 탭에서 저장하면 이 탭도 바로 다시 불러와요 (편집 중이 아닐 때).
+    window.addEventListener('storage', function(ev){
+      if(ev.key && ev.key.indexOf(FRESH)===0 && ev.newValue && !S.on && opts.onExit) opts.onExit();
+    });
     o.btn.addEventListener('click', function(){ if(S.on) exit(false); else showAuth(); });
     window.addEventListener('beforeunload', function(ev){
       if(S.on && S.pending.length){ ev.preventDefault(); ev.returnValue = ''; }
