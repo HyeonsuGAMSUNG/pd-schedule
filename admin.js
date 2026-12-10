@@ -9,7 +9,7 @@ var FRESH = 'pdFresh:';
     var url = typeof input === 'string' ? input : ((input && input.url) || '');
     var m = url.match(/(data\/[^?#\/]+\.json)/);
     var args = arguments, self = this;
-    if(!m) return of.apply(self, args);
+    if(!m || /^https?:\/\//.test(url) && url.indexOf(location.origin)!==0) return of.apply(self, args);   // GitHub API 등 외부 요청은 건드리지 않음
     var key = FRESH + m[1], ent = null;
     try{ ent = JSON.parse(localStorage.getItem(key) || 'null'); }catch(e){}
     if(!ent) return of.apply(self, args);
