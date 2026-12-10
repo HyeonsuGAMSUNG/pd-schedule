@@ -323,3 +323,11 @@ body.adm-on .cal-cell.all, body.adm-on .cal-cell{min-height:96px}
 .dd-list .ev .ev-tags{grid-column:2;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .dd-list .ev .ev-tags .placec{margin-left:0;padding:2px 7px;border-radius:999px}
 .dd-list .ev .adm-row{grid-column:1/-1}
+
+/* 참석 인원 자세히 보기 */
+.members{margin-top:6px;grid-column:1/-1}
+.members summary{cursor:pointer;font-size:.72rem;font-weight:700;color:var(--accent);list-style:none;display:inline-block;padding:3px 10px;border:1px solid var(--border);border-radius:999px;background:var(--chip-bg)}
+.members summary::-webkit-details-marker{display:none}
+.members[open] summary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.members .mlist{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.members .mname{font-size:.72rem;padding:3px 9px;border-radius:999px;background:var(--chip-bg);border:1px solid var(--border)}

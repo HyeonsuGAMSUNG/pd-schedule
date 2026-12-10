@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>전체 스케쥴</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@700;800;900&family=Noto+Sans+KR:wght@400;500;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
-<link rel="stylesheet" href="style.css?v=20261209e">
+<link rel="stylesheet" href="style.css?v=20261210a">
 <style>
 /* 12/3: 상단 빠른 이동 탭만 남기고 보기 탭·PD 필터 칩은 숨김 (다른 보기는 PD 목록 카드에서 들어감) */
 #viewTabs,#filters{display:none}
@@ -397,13 +397,21 @@
     var lab = cleanTitle(x.title).replace(/^\[[^\]]*\]\s*/,'');
     return '<span class="apill'+(x.blocks?'':' off')+'" style="--h:'+c.hue+'" draggable="true" data-key="'+esc(x.key)+'" title="'+esc(x.title)+'">'+(x.time?esc(x.time)+' ':'')+esc(lab)+'</span>';
   }
+
+  // 참석 인원 (일정에 members 배열이 있으면 "자세히 보기"로 펼쳐 보여줘요)
+  function membersHtml(list){
+    if(!list || !list.length) return '';
+    return '<details class="members"><summary>자세히 보기 · 참석 '+list.length+'명</summary><div class="mlist">'
+      + list.map(function(n){ return '<span class="mname">'+String(n).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];})+'</span>'; }).join('')
+      + '</div></details>';
+  }
   function rowHtml(x){
     var timeLabel = x.time ? x.time : '녹화';
     var adm = admin.on ? '<div class="adm-row"><button type="button" data-act="edit">수정</button><button type="button" data-act="move">날짜 이동</button><button type="button" data-act="del" class="danger">삭제</button></div>' : '';
     return '<div class="ev ev-all'+(x.blocks?'':' is-off')+(admin.on?' adm':'')+'" data-key="'+esc(x.key)+'"'+(admin.on?' draggable="true"':'')+'>'
       + '<div class="ev-line"><span class="time mono">'+timeLabel+'</span>'
       + '<span class="title">'+esc(x.title)+'</span>'+tagHtml(x.category)+'</div>'
-      + peopleHtml(x) + conflictNoteFor(x) + missingInterpNote(x) + adm
+      + peopleHtml(x) + membersHtml((x.srcs.filter(function(q){ return q.e.members; })[0]||{e:{}}).e.members) + conflictNoteFor(x) + missingInterpNote(x) + adm
       + '</div>';
   }
 
