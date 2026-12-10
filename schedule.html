@@ -44,7 +44,7 @@
 </div>
 
 <script src="sync-status.js"></script>
-<script src="admin.js?v=12"></script>
+<script src="admin.js?v=13"></script>
 <script>
 (function(){
   var CATS = {
@@ -96,6 +96,7 @@
   var DOW = ['일','월','화','수','목','금','토'];
 
   var events = [];
+  var pdsAll = [], others = {};   // 관리자: 다른 PD 파일 (강의자·통역자 체크용)
   var byDate = {};
   var minYm = null, maxYm = null;
   var curYm = null;
@@ -424,6 +425,7 @@
       })
     ]).then(function(res){
       var pds = res[0], data = res[1];
+      pdsAll = pds;
       var pd = pds.filter(function(p){ return p.id===pdId; })[0];
       var name = pd ? pd.name : pdId;
       document.getElementById('pdName').textContent = name;
@@ -475,11 +477,47 @@
       }
     });
   }
+  // ---- 강의자·검수자·통역자 체크: 같은 날짜·시간·제목(뒤 (통역)/(검수) 제외)인 일정을 한 수업으로 봐요 ----
+  var SUFFIX_RE = /\s*\([^()]*(통역|검수)[^()]*\)\s*$/;
+  function baseTitle(t){ return t.replace(SUFFIX_RE, ''); }
+  function roleOf(t){ var m = t.match(SUFFIX_RE); return !m ? 'main' : (m[1]==='통역' ? 'int' : 'rev'); }
+  function packOf(id){ return id===pdId ? events : (others[id] = others[id] || []); }
+  function siblings(e){
+    var out = [{pd:pdId, e:e, role:roleOf(e.title)}], b = baseTitle(e.title);
+    Object.keys(others).forEach(function(id){
+      others[id].forEach(function(x){
+        if(x.date===e.date && (x.time||'')===(e.time||'') && baseTitle(x.title)===b) out.push({pd:id, e:x, role:roleOf(x.title)});
+      });
+    });
+    return out;
+  }
+  function withRole(base, role, oldTitle){
+    if(oldTitle && roleOf(oldTitle)===role) return base + oldTitle.slice(baseTitle(oldTitle).length);
+    return base + (role==='int' ? ' (통역)' : (role==='rev' ? ' (검수)' : ''));
+  }
   function editEvent(e){
-    PDAdmin.openEdit({title:e.title, date:e.date, time:e.time, category:e.category, scope:e.scope, blocks:e.blocks}, function(f){
-      var od = e.date;
-      e.title = f.title; e.date = f.date; e.time = f.time; e.category = f.category; e.scope = f.scope || null; e.blocks = f.blocks;
-      PDAdmin.log('수정: '+f.title+(od!==f.date?' ('+dlabel(od)+' → '+dlabel(f.date)+')':''), [pdId]);
+    var sibs = siblings(e);
+    PDAdmin.openEdit({title:baseTitle(e.title), date:e.date, time:e.time, category:e.category, scope:e.scope, blocks:e.blocks,
+                      people:true, checked:sibs.map(function(s){ return {pd:s.pd, role:s.role}; })}, function(f, who){
+      var od = e.date, ids = {};
+      var keep = [];
+      who.forEach(function(w){
+        var s = sibs.filter(function(q){ return q.pd===w.pd && q.role===w.role; })[0];
+        if(s){
+          s.e.title = withRole(f.title, w.role, s.e.title); s.e.date = f.date; s.e.time = f.time;
+          s.e.category = f.category; s.e.scope = f.scope || null; s.e.blocks = f.blocks;
+          keep.push(s);
+        } else {
+          packOf(w.pd).push({date:f.date, time:f.time, title:withRole(f.title, w.role), category:f.category, scope:f.scope||null, blocks:f.blocks});
+        }
+        ids[w.pd] = 1;
+      });
+      sibs.forEach(function(s){
+        if(keep.indexOf(s)>=0) return;
+        var arr = packOf(s.pd), i = arr.indexOf(s.e); if(i>=0) arr.splice(i,1);
+        ids[s.pd] = 1;
+      });
+      PDAdmin.log('수정: '+f.title+(od!==f.date?' ('+dlabel(od)+' → '+dlabel(f.date)+')':''), Object.keys(ids));
       selectedDate = f.date; curYm = f.date.slice(0,7); adminRerender();
     });
   }
@@ -513,13 +551,21 @@
   PDAdmin.init({
     btn: document.getElementById('admBtn'),
     cats: CATS,
-    getPds: function(){ return []; },
+    getPds: function(){ return pdsAll; },
     onEnter: function(){
-      return PDAdmin.fetchFile('data/'+pdId+'.json', pdId).then(function(arr){ events = arr; moving = null; sortEvents(); rebuildByDate(); });
+      var ids = pdsAll.map(function(p){ return p.id; }).filter(function(id){ return id!==pdId; });
+      return Promise.all([
+        PDAdmin.fetchFile('data/'+pdId+'.json', pdId).then(function(arr){ events = arr; moving = null; sortEvents(); rebuildByDate(); }),
+        PDAdmin.loadPacks(ids).then(function(l){ others = {}; l.forEach(function(p){ others[p.id] = p.events; }); })
+      ]);
     },
-    onExit: function(){ moving = null; load(); },
+    onExit: function(){ moving = null; others = {}; load(); },
     rerender: adminRerender,
-    getFiles: function(){ return [{key:pdId, path:'data/'+pdId+'.json', text:PDAdmin.serialize(events)}]; }
+    getFiles: function(){
+      var out = [{key:pdId, path:'data/'+pdId+'.json', text:PDAdmin.serialize(events)}];
+      Object.keys(others).forEach(function(id){ out.push({key:id, path:'data/'+id+'.json', text:PDAdmin.serialize(others[id])}); });
+      return out;
+    }
   });
 
   document.addEventListener('click', function(ev){
@@ -528,9 +574,14 @@
     if(pill && !moving){ ev.stopPropagation(); var pe = events[parseInt(pill.getAttribute('data-i'),10)]; if(pe) openPillMenu(pe); return; }
     var add = ev.target.closest('.adm-add');
     if(add){
-      PDAdmin.openAdd({mode:'single', date:add.getAttribute('data-date'), category:'beginner'}, function(f){
-        events.push({date:f.date, time:f.time, title:f.title, category:f.category, scope:f.scope||null, blocks:f.blocks});
-        PDAdmin.log('추가: '+f.title+' '+dlabel(f.date), [pdId]);
+      var selfRole = ['sinpureunsol','satsuki','syunta','honomi','ohani','moana'].indexOf(pdId)>=0 ? 'int' : (pdId==='choiseongryung' ? 'rev' : 'main');
+      PDAdmin.openAdd({mode:'multi', date:add.getAttribute('data-date'), category:'beginner', checked:[{pd:pdId, role:selfRole}]}, function(f, who){
+        var ids = {}, base = baseTitle(f.title);
+        who.forEach(function(w){
+          packOf(w.pd).push({date:f.date, time:f.time, title:withRole(base, w.role), category:f.category, scope:f.scope||null, blocks:f.blocks});
+          ids[w.pd] = 1;
+        });
+        PDAdmin.log('추가: '+base+' '+dlabel(f.date), Object.keys(ids));
         selectedDate = f.date; curYm = f.date.slice(0,7); adminRerender();
       });
       return;

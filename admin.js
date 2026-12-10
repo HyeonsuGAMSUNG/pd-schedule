@@ -1,3 +1,27 @@
+
+/* 저장 직후 ~1분간 GitHub Pages 재빌드 전이라 옛 파일이 내려와요.
+   이 기기에서 방금 저장한 data/*.json 은 사이트가 따라올 때까지(최대 5분) 저장한 내용을 대신 보여줘요. */
+var FRESH = 'pdFresh:';
+(function(){
+  var of = window.fetch; if(!of) return;
+  function mk(t){ return new Response(t, {status:200, headers:{'content-type':'application/json'}}); }
+  window.fetch = function(input){
+    var url = typeof input === 'string' ? input : ((input && input.url) || '');
+    var m = url.match(/(data\/[^?#\/]+\.json)/);
+    var args = arguments, self = this;
+    if(!m) return of.apply(self, args);
+    var key = FRESH + m[1], ent = null;
+    try{ ent = JSON.parse(localStorage.getItem(key) || 'null'); }catch(e){}
+    if(!ent) return of.apply(self, args);
+    if(Date.now() - ent.t > 5*60000){ try{ localStorage.removeItem(key); }catch(e){} return of.apply(self, args); }
+    return of.apply(self, args).then(function(r){
+      return r.clone().text().then(function(txt){
+        if(r.ok && txt === ent.text){ try{ localStorage.removeItem(key); }catch(e){} return r; }
+        return mk(ent.text);
+      });
+    }, function(){ return mk(ent.text); });
+  };
+})();
 /* 관리자 편집 공용 모듈 (all.html / schedule.html / index.html 에서 공유)
  *  - 비밀번호는 서버로 보내지 않고, 이 기기에 AES-GCM으로 암호화해 둔 GitHub 토큰을 여는 데만 써요.
  *  - 저장은 GitHub API로 data/*.json 파일을 직접 수정(commit)해요. Claude와 무관하게 동작해요.
@@ -108,6 +132,7 @@ window.PDAdmin = (function(){
       if(r.status===409 || r.status===422) throw new Error('다른 곳에서 먼저 일정이 바뀌었어요. [되돌리기]로 최신 일정을 다시 불러온 뒤 다시 편집해 주세요.');
       if(r.status===401 || r.status===403) throw new Error('토큰 권한이 없거나 만료됐어요. 나가기 후 관리자 설정을 새 토큰으로 다시 해 주세요.');
       if(!r.ok) throw new Error('저장 실패 ('+r.status+')');
+      try{ localStorage.setItem(FRESH+path, JSON.stringify({t:Date.now(), text:text})); }catch(e){}
       return r.json();
     });
   }
@@ -354,16 +379,20 @@ window.PDAdmin = (function(){
       + catFieldHtml('f', init.category)
       + scopeFieldHtml('f', init.scope)
       + '<label class="chk"><input type="checkbox" id="fBlocks"'+(init.blocks?' checked':'')+'> 수업 있음 (해제하면 일정 아님·초록색)</label>'
+      + (init.people ? peopleRows() : '')
       + '<div class="btns"><button type="button" id="fCancel">취소</button><button type="button" class="pri" id="fOk">적용</button></div>');
     wireCatToggle(m, 'f');
+    if(init.people) wirePeople(m, init.checked);
     m.querySelector('#fCancel').addEventListener('click', closeModal);
     m.querySelector('#fOk').addEventListener('click', function(){
       var title = m.querySelector('#fTitle').value.trim(), date = m.querySelector('#fDate').value;
       var cat = readCat(m, 'f');
       if(!title || !date){ toast('제목과 날짜를 입력해 주세요'); return; }
       if(!cat){ toast('분류를 입력해 주세요'); return; }
+      var who = collectWho(m);
+      if(init.people && !who.length){ toast('강의자·검수자·통역자 중 1명 이상 체크해 주세요'); return; }
       closeModal();
-      onOk({title:title, date:date, time:m.querySelector('#fTime').value || null, category:cat, scope:m.querySelector('#fScope').value || null, blocks:m.querySelector('#fBlocks').checked});
+      onOk({title:title, date:date, time:m.querySelector('#fTime').value || null, category:cat, scope:m.querySelector('#fScope').value || null, blocks:m.querySelector('#fBlocks').checked}, who);
     });
   }
   // 참여 PD 체크박스 목록: 강의자/검수자/통역자 역할마다 보여줄 사람과 순서가 따로예요.
@@ -405,6 +434,26 @@ window.PDAdmin = (function(){
       sel.value = '';
     });
   }
+  function peopleRows(){
+    var all = opts.getPds().slice();
+    return '<div class="hint" style="margin-top:14px">역할별로 따로 체크해요 (같은 사람도 맞는 칸에서만). 체크한 사람 달력에 같이 들어가고, 체크를 풀면 그 사람 달력에서 빠져요. 통역자는 제목 뒤에 (통역), 검수자는 (검수)가 붙어요.</div>'
+      + pdCheckGroup('main', '강의자 (강의·진행)', instructorPds(), all)
+      + pdCheckGroup('rev', '검수자', byIds(all, REVIEWER_PDS), all)
+      + pdCheckGroup('int', '통역자', byIds(all, INTERPRETER_PDS), all);
+  }
+  function wirePeople(m, checked){
+    var all = opts.getPds().slice();
+    ['main','rev','int'].forEach(function(r){ wirePdAdd(m, r, all); });
+    (checked||[]).forEach(function(w){
+      var cb = m.querySelector('input[data-pd="'+w.pd+'"][data-role="'+w.role+'"]');
+      if(cb){ cb.checked = true; return; }
+      var sel = m.querySelector('#padd_'+w.role);
+      if(sel && sel.querySelector('option[value="'+w.pd+'"]')){ sel.value = w.pd; sel.dispatchEvent(new Event('change')); }
+    });
+  }
+  function collectWho(m){
+    return [].slice.call(m.querySelectorAll('input[type=checkbox][data-pd]')).filter(function(c){ return c.checked; }).map(function(c){ return {pd:c.getAttribute('data-pd'), role:c.getAttribute('data-role')}; });
+  }
   // mode 'multi': 강의자/검수자/통역자 란을 따로 두고 체크 / mode 'single': 해당 PD 한 명
   function openAdd(init, onOk){
     var rows = '', all = opts.getPds().slice();
@@ -423,7 +472,7 @@ window.PDAdmin = (function(){
       + '<label class="chk"><input type="checkbox" id="aBlocks" checked> 수업 있음</label>' + rows
       + '<div class="btns"><button type="button" id="aCancel">취소</button><button type="button" class="pri" id="aOk">추가</button></div>');
     wireCatToggle(m, 'a');
-    if(init.mode==='multi'){ wirePdAdd(m, 'main', all); wirePdAdd(m, 'rev', all); wirePdAdd(m, 'int', all); }
+    if(init.mode==='multi'){ wirePeople(m, init.checked); }
     m.querySelector('#aCancel').addEventListener('click', closeModal);
     m.querySelector('#aOk').addEventListener('click', function(){
       var title = m.querySelector('#aTitle').value.trim(), d = m.querySelector('#aDate').value;
