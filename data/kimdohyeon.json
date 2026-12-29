@@ -13,5 +13,17 @@
 {"date":"2027-02-24","time":"19:00","title":"AI 아티스트 11회차","category":"album","blocks":true},
 {"date":"2027-03-05","time":"19:30","title":"초급 13기 13주차 (허준호 대신)","category":"beginner","blocks":true},
 {"date":"2027-03-10","time":"19:00","title":"AI 아티스트 13회차","category":"album","blocks":true},
-{"date":"2027-03-24","time":"19:00","title":"AI 아티스트 15회차","category":"album","blocks":true}
+{"date":"2027-03-24","time":"19:00","title":"AI 아티스트 15회차","category":"album","blocks":true},
+{"date":"2027-03-24","time":"19:00","title":"AI 아티스트 2기 1회차 (첫 수업, 1기 15회차와 겹침)","category":"album","blocks":true},
+{"date":"2027-03-31","time":"19:00","title":"AI 아티스트 2기 2회차","category":"album","blocks":true},
+{"date":"2027-04-07","time":"19:00","title":"AI 아티스트 2기 3회차","category":"album","blocks":true},
+{"date":"2027-04-14","time":"19:00","title":"AI 아티스트 2기 4회차","category":"album","blocks":true},
+{"date":"2027-04-21","time":"19:00","title":"AI 아티스트 2기 5회차","category":"album","blocks":true},
+{"date":"2027-04-28","time":"19:00","title":"AI 아티스트 2기 6회차","category":"album","blocks":true},
+{"date":"2027-05-05","time":"19:00","title":"AI 아티스트 2기 7회차","category":"album","blocks":true},
+{"date":"2027-05-12","time":"19:00","title":"AI 아티스트 2기 8회차","category":"album","blocks":true},
+{"date":"2027-05-19","time":"19:00","title":"AI 아티스트 2기 9회차","category":"album","blocks":true},
+{"date":"2027-06-02","time":"19:00","title":"AI 아티스트 2기 11회차","category":"album","blocks":true},
+{"date":"2027-06-16","time":"19:00","title":"AI 아티스트 2기 13회차","category":"album","blocks":true},
+{"date":"2027-06-30","time":"19:00","title":"AI 아티스트 2기 15회차","category":"album","blocks":true}
 ]
